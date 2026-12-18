@@ -1,0 +1,1354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Check FODMAP levels for foods and Indian dishes, log meals, symptoms and warning signs on a calendar, and print a summary for your doctor or dietitian.">
+<title>Gut Companion</title>
+<style>
+:root{--bg:#f7f7f4;--fg:#1d1d1b;--muted:#5d5d58;--card:#fff;--line:#dcdcd5;--accent:#b4232a;--accent-dark:#8e1b21;--accent-soft:#fbe9e9;--green:#1b6e3a;--amber:#7a4f00;--red:#9b1c1c}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--fg);font-size:17px;line-height:1.45}
+header{padding:12px 16px;background:var(--accent);color:#fff;font-weight:600;position:sticky;top:0;z-index:2;display:flex;justify-content:space-between;align-items:center;gap:8px}
+main{padding:16px;max-width:640px;margin:0 auto 96px}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#fff;border-top:1px solid var(--line);z-index:2;overflow-x:auto}
+nav button{flex:1 0 auto;min-width:70px;padding:12px 4px;border:0;background:none;font-size:13px;color:var(--muted);cursor:pointer}
+nav button.on{color:var(--accent);font-weight:700}
+h2{font-size:21px;margin:8px 0 10px}
+h3{font-size:17px;margin:16px 0 8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+input,select,textarea{width:100%;padding:12px;font-size:16px;border:1px solid var(--line);border-radius:8px;margin:6px 0;font-family:inherit;background:#fff}
+label{font-size:14px;color:var(--muted);display:block;margin-top:8px}
+button{font-family:inherit}
+button.primary{background:var(--accent);color:#fff;border:0;border-radius:10px;padding:12px 16px;font-size:16px;width:100%;margin-top:8px;cursor:pointer}
+button.small{background:#fff;border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:14px;color:var(--muted);cursor:pointer;margin:2px 2px 2px 0}
+button.wide{width:100%;margin-top:8px}
+.hdr-btn{background:rgba(255,255,255,.18);color:#fff;border:1px solid rgba(255,255,255,.45);border-radius:8px;padding:6px 10px;font-size:13px;cursor:pointer}
+.tag{display:inline-block;padding:3px 9px;border-radius:999px;font-size:13px;font-weight:600;white-space:nowrap}
+.pill{display:inline-block;padding:3px 10px;border-radius:999px;font-size:13px;font-weight:600;white-space:nowrap}
+.low,.tolerated{background:#e3f2e8;color:var(--green)}
+.testing{background:#fbf0d9;color:var(--amber)}
+.high,.not_tolerated{background:#f8e0e0;color:var(--red)}
+.unk,.untested{background:#e8e8e4;color:var(--muted)}
+.muted{color:var(--muted);font-size:14px}
+.warn{border-left:4px solid var(--red);background:#fff;padding:10px 12px;font-size:14px;border-radius:6px;margin-bottom:12px}
+.notice{border-left:4px solid var(--red);background:#fff;padding:12px;border-radius:8px;margin-bottom:12px}
+.notice.strong{background:var(--accent-soft)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #eee;flex-wrap:wrap}
+.row:last-child{border-bottom:0}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td,th{text-align:left;padding:6px 4px;border-bottom:1px solid #eee;vertical-align:top}
+textarea[readonly]{font-size:12px}
+.disc p{margin:8px 0}
+.disc h3{margin-top:14px}
+.footer-note{font-size:13px;color:var(--muted);margin-top:10px}
+.tabs-auth{display:flex;gap:8px;margin-bottom:10px}
+.tabs-auth button{flex:1}
+.tabs-auth button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.cal-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cal-dow{font-size:12px;color:var(--muted);text-align:center;padding:4px 0}
+.cal-cell{background:#fff;border:1px solid var(--line);border-radius:10px;min-height:54px;padding:4px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;cursor:pointer;width:100%}
+.cal-cell.empty{background:transparent;border:0;cursor:default}
+.cal-cell.today{border:2px solid var(--accent)}
+.cal-cell.sel{background:var(--accent-soft)}
+.cal-cell.flag{box-shadow:inset 0 -3px 0 var(--red)}
+.dnum{font-weight:600;font-size:14px}
+.dots{display:flex;gap:3px;min-height:8px}
+.dot{width:7px;height:7px;border-radius:50%;display:inline-block}
+.dot.meal{background:#2e7d4f}
+.dot.sym{background:#c9871c}
+.dot.warn{background:var(--red)}
+.legend span{margin-right:12px;font-size:13px;color:var(--muted)}
+
+/* ---------- Hover and motion ---------- */
+.card{transition:transform .2s ease, box-shadow .2s ease, border-color .2s ease}
+.card:hover{transform:translateY(-3px);box-shadow:0 12px 24px rgba(180,35,42,.14);border-color:#e7c4c4}
+.row{transition:background-color .2s ease}
+.row:hover{background:#fdf6f6}
+.tag,.pill{transition:transform .15s ease}
+.tag:hover,.pill:hover{transform:scale(1.06)}
+button{transition:transform .15s ease, filter .15s ease, background-color .15s ease, color .15s ease}
+button:hover{transform:translateY(-1px);filter:brightness(.96)}
+button:active{transform:translateY(1px) scale(.98)}
+nav button{transition:color .2s ease, transform .2s ease}
+nav button:hover{color:var(--accent);transform:translateY(-3px)}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(180,35,42,.15);transition:box-shadow .2s ease}
+header{transition:letter-spacing .3s ease}
+header:hover{letter-spacing:.6px}
+main > *{animation:rise .45s ease both}
+main > *:nth-child(2){animation-delay:.06s}
+main > *:nth-child(3){animation-delay:.12s}
+main > *:nth-child(4){animation-delay:.18s}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(180,35,42,.45)}70%{box-shadow:0 0 0 14px rgba(180,35,42,0)}}
+
+/* ---------- Assistant ---------- */
+.fab{position:fixed;right:16px;bottom:78px;width:58px;height:58px;border-radius:50%;border:0;background:var(--accent);color:#fff;font-weight:700;font-size:15px;box-shadow:0 8px 20px rgba(180,35,42,.35);cursor:pointer;z-index:3;animation:float 3.2s ease-in-out infinite, pulse 2.4s ease-out infinite}
+.fab:hover{animation-play-state:paused;transform:scale(1.08)}
+.ai-panel{position:fixed;right:12px;bottom:146px;width:min(370px,calc(100vw - 24px));max-height:70vh;display:flex;flex-direction:column;background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:0 18px 40px rgba(0,0,0,.18);z-index:3;animation:rise .3s ease both}
+.ai-head{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line)}
+.ai-log{flex:1;overflow-y:auto;padding:12px;min-height:180px;display:flex;flex-direction:column;gap:8px}
+.msg{padding:9px 12px;border-radius:12px;max-width:88%;font-size:15px}
+.msg.bot{background:#f2f2ee;align-self:flex-start}
+.msg.you{background:var(--accent-soft);color:var(--accent-dark);align-self:flex-end}
+.ai-quick{display:flex;flex-wrap:wrap;gap:6px;padding:0 12px 8px}
+.ai-quick button{font-size:12px}
+.ai-form{display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--line)}
+.ai-form input{margin:0}
+.ai-settings{padding:0 12px 10px;font-size:14px}
+.ai-settings input{font-size:14px;padding:8px}
+.ai-note{padding:0 12px 10px;margin:0;font-size:12px}
+@media print{nav,header,.fab,.ai-panel,.noprint{display:none!important}body{background:#fff;font-size:12px}main{margin:0;padding:0;max-width:none}.card{border:0;padding:0;margin:10px 0}}
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+</style>
+<link rel="stylesheet" href="theme.css">
+</head>
+<body>
+<header><span>Gut Companion</span><span id="hdrRight"></span></header>
+<main id="app"></main>
+<nav id="nav"></nav>
+<div id="assistant"></div>
+
+<script>
+// ============================================================
+// FOOD LIST: from the "Low FODMAP Diet - FODMAP Foods" chart
+// (gastroconsa.com) supplied by the user.
+//   "Foods to Avoid" -> level "high"
+//   "Foods to Enjoy" -> level "low"
+//   Not on the chart -> level "unk" (check; not classified)
+// Format: id: [name, aliases separated by |, level, chart section, optional note]
+// ============================================================
+const F = {
+  // Avoid: lactose
+  milk:["Milk (cow, goat, sheep)","milk|doodh|dudh|cow milk|goat milk","high","Avoid · Lactose"],
+  custard:["Custard","custard","high","Avoid · Lactose"],
+  icecream:["Ice cream / kulfi","ice cream|icecream|kulfi|ice-cream","high","Avoid · Lactose"],
+  curd:["Yoghurt / curd (regular)","curd|dahi|yogurt|yoghurt|plain yogurt","high","Avoid · Lactose"],
+  paneer:["Paneer","paneer|cottage cheese|chenna","high","Avoid · Lactose","Chart lists soft unripened cheeses such as cottage cheese; paneer is treated as the same kind"],
+  cream:["Cream / malai","cream|malai|fresh cream|heavy cream","high","Avoid · Lactose"],
+  softcheese:["Ricotta, mascarpone, cream cheese","ricotta|mascarpone|cream cheese","high","Avoid · Lactose"],
+  // Avoid: galactans (legumes)
+  chana:["Chickpeas (chana, chole)","chana|chole|chickpea|chickpeas|kabuli chana|garbanzo","high","Avoid · Galactans"],
+  besan:["Besan (chickpea flour)","besan|gram flour|chickpea flour","high","Avoid · Galactans","Made from chickpeas"],
+  rajma:["Kidney beans (rajma)","rajma|kidney beans|kidney bean","high","Avoid · Galactans"],
+  toor:["Toor dal (pigeon peas)","toor dal|arhar dal|tur dal|arhar|toor|tuvar dal","high","Avoid · Galactans"],
+  moong:["Moong dal (green gram)","moong dal|mung dal|moong|mung|green gram","high","Avoid · Galactans"],
+  masoor:["Masoor dal (red lentils)","masoor dal|masoor|red lentil|red lentils","high","Avoid · Galactans"],
+  urad:["Urad dal (black gram)","urad dal|urad|black gram","high","Avoid · Galactans"],
+  chanadal:["Chana dal (split chickpeas)","chana dal|bengal gram","high","Avoid · Galactans"],
+  dal:["Dal / lentils (generic)","dal|daal|lentils|lentil|lobia|black eyed peas|black-eyed peas","high","Avoid · Galactans"],
+  matar:["Green peas (matar)","matar|green peas|peas|mutter","high","Avoid · Galactans","The chart names beans and lentils; peas are treated as legumes. Confirm with a dietitian"],
+  soya:["Soybeans / soya chunks","soya|soybean|soya chunks|soy chunks","high","Avoid · Galactans"],
+  // Avoid: excess fructose
+  apple:["Apple","apple|seb","high","Avoid · Excess fructose"],
+  mango:["Mango","mango|aam|aamras|aam panna","high","Avoid · Excess fructose"],
+  pear:["Pear","pear|nashpati|nashi","high","Avoid · Excess fructose"],
+  watermelon:["Watermelon","watermelon|tarbooz|tarbuj","high","Avoid · Excess fructose"],
+  honey:["Honey","honey|shahad|madhu","high","Avoid · Excess fructose"],
+  juice:["Fruit juice","fruit juice|juice","high","Avoid · Excess fructose"],
+  dried:["Dried fruit (raisins, dates)","raisins|kishmish|dates|khajoor|dried fruit","high","Avoid · Excess fructose"],
+  // Avoid: fructans
+  asparagus:["Asparagus","asparagus","high","Avoid · Fructans"],
+  beetroot:["Beetroot","beetroot|beet|chukandar|chukander","high","Avoid · Fructans"],
+  broccoli:["Broccoli","broccoli","high","Avoid · Fructans"],
+  brussels:["Brussels sprouts","brussels sprouts","high","Avoid · Fructans"],
+  cabbage:["Cabbage (patta gobi)","cabbage|patta gobi|patta gobhi|band gobi","high","Avoid · Fructans"],
+  brinjal:["Eggplant / brinjal","brinjal|baingan|baigan|eggplant|aubergine","high","Avoid · Fructans"],
+  fennel:["Fennel (saunf)","fennel|saunf","high","Avoid · Fructans"],
+  garlic:["Garlic","garlic|lehsun|lahsun|garlic paste","high","Avoid · Fructans"],
+  leek:["Leek","leek","high","Avoid · Fructans"],
+  okra:["Okra (bhindi)","okra|bhindi|lady finger|ladyfinger","high","Avoid · Fructans"],
+  onion:["Onion (all types)","onion|pyaaz|pyaz|kanda|onion paste|onion powder|shallot|shallots","high","Avoid · Fructans"],
+  wheatroti:["Wheat atta (roti, chapati, paratha, puri)","atta|wheat|roti|chapati|phulka|paratha|puri|poori|whole wheat|wheat flour","high","Avoid · Fructans","The chart lists wheat in large amounts"],
+  maida:["Refined wheat: maida, bread, pasta, noodles","maida|bread|pav|naan|kulcha|pasta|noodles|maggi|parotta|bun|penne|refined flour|bhatura","high","Avoid · Fructans","The chart lists wheat in large amounts"],
+  suji:["Suji / rava (semolina)","suji|rava|sooji|semolina","high","Avoid · Fructans","The chart lists wheat in large amounts"],
+  custardapple:["Custard apple (sitaphal)","custard apple|sitaphal","high","Avoid · Fructans"],
+  // Avoid: polyols
+  apricot:["Apricot (khubani)","apricot|khubani|jardalu","high","Avoid · Polyols"],
+  avocado:["Avocado","avocado","high","Avoid · Polyols"],
+  blackberry:["Blackberry","blackberry","high","Avoid · Polyols"],
+  cherry:["Cherry","cherry","high","Avoid · Polyols"],
+  lychee:["Lychee","lychee|litchi","high","Avoid · Polyols"],
+  nectarine:["Nectarine","nectarine","high","Avoid · Polyols"],
+  peach:["Peach (aadu)","peach|aadu|aadhu","high","Avoid · Polyols"],
+  plum:["Plum / prune (aloo bukhara)","plum|prune|aloo bukhara|bukhara","high","Avoid · Polyols"],
+  greencap:["Green capsicum (shimla mirch)","capsicum|shimla mirch|green capsicum|green bell pepper|shimla","high","Avoid · Polyols","The chart lists green bell pepper; red is on the enjoy list"],
+  mushroom:["Mushroom","mushroom|mushrooms|khumb|button mushroom","high","Avoid · Polyols"],
+  sweetcorn:["Sweet corn","sweet corn|sweetcorn|corn|makka|bhutta","high","Avoid · Polyols"],
+  polyolsweet:["Sugar-free sweeteners ending in -ol","sorbitol|mannitol|xylitol|isomalt|maltitol|sugar free|sugarfree","high","Avoid · Polyols"],
+  // Enjoy: fruit
+  blueberry:["Blueberry","blueberry","low","Enjoy · Fruit"],
+  boysen:["Boysenberry","boysenberry","low","Enjoy · Fruit"],
+  cantaloupe:["Cantaloupe / rockmelon","cantaloupe|rockmelon|kharbooja|kharbuja|muskmelon","low","Enjoy · Fruit"],
+  cranberry:["Cranberry","cranberry","low","Enjoy · Fruit"],
+  durian:["Durian","durian","low","Enjoy · Fruit"],
+  grape:["Grape","grape|grapes|angoor","low","Enjoy · Fruit"],
+  grapefruit:["Grapefruit","grapefruit|chakotra","low","Enjoy · Fruit"],
+  honeydew:["Honeydew melon","honeydew","low","Enjoy · Fruit"],
+  kiwi:["Kiwi","kiwi|kiwi fruit","low","Enjoy · Fruit"],
+  lemon:["Lemon / lime (nimbu)","lemon|lime|nimbu|nimbu paani|lemon juice","low","Enjoy · Fruit"],
+  orange:["Orange / mandarin / tangelo","orange|mandarin|santra|narangi|tangelo","low","Enjoy · Fruit"],
+  passion:["Passionfruit","passionfruit|passion fruit","low","Enjoy · Fruit"],
+  papaya:["Papaya (pawpaw)","papaya|papita|pawpaw","low","Enjoy · Fruit"],
+  raspberry:["Raspberry","raspberry","low","Enjoy · Fruit"],
+  rhubarb:["Rhubarb","rhubarb","low","Enjoy · Fruit"],
+  strawberry:["Strawberry","strawberry|strawberries","low","Enjoy · Fruit"],
+  banana:["Banana","banana|kela","low","Enjoy · Fruit","The chart lists banana as low"],
+  staranise:["Star anise","star anise|chakri phool","low","Enjoy · Fruit"],
+  // Enjoy: vegetables
+  bamboo:["Bamboo shoots","bamboo shoot|bamboo shoots","low","Enjoy · Vegetables"],
+  carrot:["Carrot","carrot|gajar","low","Enjoy · Vegetables"],
+  celery:["Celery","celery","low","Enjoy · Vegetables"],
+  ginger:["Ginger","ginger|adrak","low","Enjoy · Vegetables"],
+  greenbeans:["Green beans (french beans)","green beans|french beans|french bean|faras beans","low","Enjoy · Vegetables"],
+  lettuce:["Lettuce","lettuce","low","Enjoy · Vegetables"],
+  olive:["Olives","olive|olives","low","Enjoy · Vegetables"],
+  potato:["Potato","potato|aloo|aaloo|batata","low","Enjoy · Vegetables"],
+  pumpkin:["Pumpkin (kaddu)","pumpkin|kaddu|red pumpkin","low","Enjoy · Vegetables"],
+  redcap:["Red capsicum","red capsicum|red bell pepper","low","Enjoy · Vegetables"],
+  spinach:["Spinach (palak)","spinach|palak","low","Enjoy · Vegetables"],
+  zucchini:["Zucchini / summer squash","zucchini|courgette|summer squash|yellow squash","low","Enjoy · Vegetables"],
+  sweetpotato:["Sweet potato (shakarkand)","sweet potato|shakarkand|shakarkandi","low","Enjoy · Vegetables"],
+  taro:["Taro (arbi)","taro|arbi|arvi|colocasia","low","Enjoy · Vegetables"],
+  tomato:["Tomato (tamatar)","tomato|tamatar|tamater","low","Enjoy · Vegetables"],
+  turnip:["Turnip (shalgam)","turnip|shalgam","low","Enjoy · Vegetables"],
+  yam:["Yam (suran, jimikand)","yam|suran|jimikand|zimikand","low","Enjoy · Vegetables"],
+  // Enjoy: dairy alternatives
+  lfmilk:["Lactose-free milk","lactose free milk|lactose-free milk","low","Enjoy · Dairy"],
+  oatmilk:["Oat milk","oat milk","low","Enjoy · Dairy"],
+  ricemilk:["Rice milk","rice milk","low","Enjoy · Dairy"],
+  soymilk:["Soy milk (check additives)","soy milk|soya milk","low","Enjoy · Dairy"],
+  hardcheese:["Hard cheese (cheddar, parmesan, brie, camembert)","cheddar|parmesan|hard cheese|brie|camembert","low","Enjoy · Dairy"],
+  lfyogurt:["Lactose-free yoghurt","lactose free yogurt|lactose free curd","low","Enjoy · Dairy"],
+  sorbet:["Gelato / sorbet","gelato|sorbet","low","Enjoy · Dairy"],
+  oliveoil:["Olive oil","olive oil","low","Enjoy · Dairy"],
+  // Enjoy: starch
+  gfbread:["Gluten-free bread or cereal","gluten free bread|gluten-free bread|gf bread","low","Enjoy · Starch"],
+  spelt:["100% spelt bread","spelt|spelt bread","low","Enjoy · Starch"],
+  rice:["Rice (white, poha, puffed rice)","rice|chawal|chaval|basmati|rice flour|poha|pohe|puffed rice|murmura|flattened rice","low","Enjoy · Starch"],
+  oats:["Oats","oats|oatmeal|oat","low","Enjoy · Starch"],
+  polenta:["Polenta","polenta","low","Enjoy · Starch"],
+  millet:["Millet, sorghum, tapioca, arrowroot","millet|bajra|ragi|jowar|sorghum|arrowroot|tapioca|sabudana|sago|quinoa|psyllium|isabgol","low","Enjoy · Starch"],
+  // Enjoy: misc
+  sugar:["Sugar (sucrose, glucose)","sugar|sucrose|cheeni|glucose","low","Enjoy · Misc"],
+  artsweet:["Artificial sweeteners (not ending in -ol)","aspartame|sucralose|stevia|saccharin","low","Enjoy · Misc"],
+  syrup:["Golden syrup, maple syrup, molasses (small amounts)","maple syrup|molasses|golden syrup|treacle","low","Enjoy · Misc"],
+  // Not on the chart: classify manually or check
+  cumin:["Cumin (jeera)","jeera|cumin|cumin seeds","unk","Not on chart"],
+  coriander:["Coriander (dhania, leaves)","dhania|coriander|coriander leaves|cilantro|hara dhania","unk","Not on chart"],
+  turmeric:["Turmeric (haldi)","haldi|turmeric","unk","Not on chart"],
+  mustard:["Mustard seeds (rai) and greens","rai|mustard seeds|mustard|sarson","unk","Not on chart"],
+  chilli:["Chilli (mirch)","mirch|chilli|chili|red chilli|green chilli|chilli powder|lal mirch","unk","Not on chart"],
+  spices:["Whole spices (cardamom, cinnamon, cloves, bay leaf, pepper)","elaichi|cardamom|dalchini|cinnamon|laung|cloves|tej patta|bay leaf|garam masala|kali mirch|black pepper","unk","Not on chart"],
+  curryleaf:["Curry leaves","curry leaves|kadi patta|kadhi patta","unk","Not on chart"],
+  fenugreek:["Fenugreek (methi)","methi|fenugreek|kasuri methi","unk","Not on chart"],
+  hing:["Hing (asafoetida)","hing|asafoetida","unk","Not on chart","Often mixed with wheat flour; check the packet"],
+  ghee:["Ghee","ghee|clarified butter","unk","Not on chart"],
+  butter:["Butter","butter|makhan|makkhan","unk","Not on chart"],
+  khoya:["Khoya / mawa","khoya|mawa|khova","unk","Not on chart"],
+  coconut:["Coconut / coconut milk","coconut|nariyal|coconut milk|coconut oil","unk","Not on chart"],
+  oil:["Cooking oil (sunflower, refined, mustard)","oil|mustard oil|sarson ka tel|sunflower oil|refined oil|vegetable oil","unk","Not on chart"],
+  tamarind:["Tamarind (imli)","tamarind|imli","unk","Not on chart"],
+  jaggery:["Jaggery (gur)","jaggery|gur|gud","unk","Not on chart"],
+  cauliflower:["Cauliflower (gobi)","cauliflower|gobi|gobhi|phool gobi","unk","Not on chart"],
+  lauki:["Bottle gourd (lauki)","lauki|bottle gourd|doodhi|ghiya","unk","Not on chart"],
+  tinda:["Round gourd (tinda)","tinda|round gourd","unk","Not on chart"],
+  karela:["Bitter gourd (karela)","karela|bitter gourd","unk","Not on chart"],
+  drumstick:["Drumstick (sahjan)","drumstick|sahjan|moringa","unk","Not on chart"],
+  cucumber:["Cucumber (kheera)","cucumber|kheera|khira","unk","Not on chart"],
+  mint:["Mint (pudina)","mint|pudina","unk","Not on chart"],
+  rawbanana:["Raw banana / plantain","raw banana|kachcha kela|plantain|raw plantain","unk","Not on chart"],
+  papad:["Papad","papad|papadam|papadum","unk","Not on chart"],
+  peanut:["Peanuts","peanut|peanuts|moongfali|groundnut","unk","Not on chart"],
+  egg:["Egg","egg|eggs|anda","unk","Not on chart"],
+  chicken:["Chicken","chicken|murgh|murg","unk","Not on chart"],
+  mutton:["Mutton / lamb / keema","mutton|lamb|keema|goat meat","unk","Not on chart"],
+  fish:["Fish / prawns","fish|prawn|prawns|machli|machher","unk","Not on chart"],
+  pickle:["Pickle (achar)","achar|pickle","unk","Not on chart"],
+  tea:["Tea / coffee (plain)","tea|coffee|chai","unk","Not on chart"],
+  maizeflour:["Maize flour (makki atta)","makki|makki ka atta|maize flour|corn flour","unk","Not on chart"],
+  soysauce:["Soy sauce","soy sauce","unk","Not on chart","Usually contains wheat; check the label"],
+  tofu:["Tofu","tofu","unk","Not on chart"]
+};
+const FOOD_LIST = Object.entries(F).map(([id, v]) => ({id, n:v[0], a:v[1].split("|"), l:v[2], s:v[3], note:v[4] || ""}));
+const FOOD_BY_ID = Object.fromEntries(FOOD_LIST.map(f => [f.id, f]));
+
+// ============================================================
+// INDIAN DISHES: typical home-recipe ingredients (ids above).
+// Level = high if any ingredient is high; check if any is unknown; else low.
+// Format: [name, aliases, ingredient ids separated by spaces]
+// ============================================================
+const D = [
+  ["Plain dosa","dosa|dosai|plain dosa","urad rice"],
+  ["Masala dosa","masala dosa","urad rice potato onion ginger"],
+  ["Idli","idli|idly|idlis","urad rice"],
+  ["Sambar","sambar|sambhar","toor tomato onion tamarind"],
+  ["Rasam","rasam|saaru","tomato tamarind cumin garlic"],
+  ["Coconut chutney","coconut chutney|nariyal chutney","coconut ginger"],
+  ["Tomato chutney","tomato chutney","tomato onion garlic"],
+  ["Upma","upma|rava upma|suji upma","suji onion"],
+  ["Poha","poha|pohe|kanda poha","rice onion potato peanut"],
+  ["Pongal","pongal|ven pongal","rice moong ginger"],
+  ["Medu vada","medu vada|vada|urad vada","urad onion"],
+  ["Uttapam","uttapam|uttapa","urad rice onion tomato"],
+  ["Appam","appam","rice coconut"],
+  ["Idiyappam","idiyappam|string hoppers","rice coconut"],
+  ["Pesarattu","pesarattu|moong dosa","moong ginger onion"],
+  ["Thalipeeth","thalipeeth","millet wheatroti onion"],
+  ["Aloo paratha","aloo paratha|paratha","wheatroti potato ghee"],
+  ["Puri bhaji","puri|poori|puri bhaji","wheatroti potato"],
+  ["Chole bhature","chole bhature|bhature","chana maida onion garlic"],
+  ["Chole","chole|chana masala|chhole","chana onion tomato garlic"],
+  ["Besan chilla","besan chilla|chilla|cheela","besan onion"],
+  ["Dhokla","dhokla","besan suji ginger"],
+  ["Khaman","khaman","besan ginger"],
+  ["Sabudana khichdi","sabudana khichdi|sabudana","millet potato peanut cumin"],
+  ["Plain rice","plain rice|steamed rice|chawal","rice"],
+  ["Jeera rice","jeera rice|cumin rice","rice cumin ghee"],
+  ["Curd rice","curd rice|dahi chawal|thayir sadam","rice curd"],
+  ["Lemon rice","lemon rice|nimbu chawal","rice lemon mustard curryleaf peanut"],
+  ["Vegetable pulao","veg pulao|pulao|pulav","rice carrot greenbeans onion garlic"],
+  ["Vegetable biryani","veg biryani","rice potato onion curd ginger"],
+  ["Chicken biryani","chicken biryani|biryani","rice chicken onion curd ghee"],
+  ["Mutton biryani","mutton biryani","rice mutton onion curd"],
+  ["Khichdi","khichdi|khichri|khichadi","rice moong ghee cumin"],
+  ["Bisi bele bath","bisi bele bath|bisibelebath","rice toor tamarind"],
+  ["Dal chawal","dal chawal|dal rice|dal bhaat","rice dal"],
+  ["Rajma chawal","rajma chawal|rajma rice","rice rajma onion tomato"],
+  ["Kheer","kheer|payasam","rice milk sugar"],
+  ["Phirni","phirni","rice milk sugar"],
+  ["Veg fried rice","fried rice|veg fried rice","rice carrot greenbeans onion garlic soysauce"],
+  ["Dal tadka","dal tadka|tadka dal|dal fry","toor onion garlic tomato ghee"],
+  ["Dal makhani","dal makhani|makhani dal","urad rajma butter cream"],
+  ["Moong dal","moong dal curry|moong dal tadka","moong tomato ginger"],
+  ["Masoor dal","masoor dal","masoor onion garlic"],
+  ["Chana dal","chana dal curry","chanadal onion"],
+  ["Dal palak","dal palak|palak dal","toor spinach onion"],
+  ["Kadhi","kadhi|kadhi pakora","besan curd"],
+  ["Lobia curry","lobia|lobia curry","dal onion tomato"],
+  ["Aloo gobi","aloo gobi|gobi aloo","potato cauliflower onion"],
+  ["Aloo jeera","aloo jeera|jeera aloo","potato cumin"],
+  ["Aloo matar","aloo matar|matar aloo","potato matar onion"],
+  ["Aloo palak","aloo palak|palak aloo","potato spinach garlic"],
+  ["Bhindi masala","bhindi masala|bhindi fry|bhindi","okra onion"],
+  ["Baingan bharta","baingan bharta|baingan ka bharta","brinjal onion tomato garlic"],
+  ["Palak paneer","palak paneer|saag paneer","spinach paneer garlic onion"],
+  ["Paneer butter masala","paneer butter masala|paneer makhani","paneer butter cream tomato onion"],
+  ["Matar paneer","matar paneer","matar paneer onion tomato"],
+  ["Kadai paneer","kadai paneer|karahi paneer","paneer greencap onion"],
+  ["Shahi paneer","shahi paneer","paneer cream onion"],
+  ["Malai kofta","malai kofta|kofta","potato paneer cream onion"],
+  ["Gobi matar","gobi matar","cauliflower matar cumin"],
+  ["Mixed vegetable curry","mix veg|mixed vegetable","carrot greenbeans matar potato cauliflower"],
+  ["Lauki sabzi","lauki sabzi|lauki","lauki potato cumin"],
+  ["Tinda masala","tinda masala|tinda","tinda onion"],
+  ["Karela fry","karela fry|karela","karela onion"],
+  ["Methi aloo","methi aloo","fenugreek potato"],
+  ["Baingan aloo","baingan aloo","brinjal potato onion"],
+  ["Shimla mirch aloo","shimla mirch aloo","greencap potato"],
+  ["Beans poriyal","beans poriyal|poriyal","greenbeans coconut mustard curryleaf"],
+  ["Avial","avial","yam drumstick coconut curd"],
+  ["Cabbage sabzi","cabbage sabzi|patta gobi sabzi","cabbage onion"],
+  ["Carrot beans sabzi","carrot beans","carrot greenbeans cumin"],
+  ["Sarson ka saag","sarson ka saag|saag","mustard ginger garlic maizeflour"],
+  ["Dum aloo","dum aloo","potato curd onion"],
+  ["Paneer tikka","paneer tikka","paneer greencap curd onion"],
+  ["Paneer bhurji","paneer bhurji","paneer onion tomato"],
+  ["Mushroom matar","mushroom matar","mushroom matar onion"],
+  ["Tandoori chicken","tandoori chicken","chicken curd garlic ginger"],
+  ["Chicken curry","chicken curry|murgh curry","chicken onion tomato garlic"],
+  ["Butter chicken","butter chicken","chicken butter cream tomato"],
+  ["Chicken tikka","chicken tikka","chicken curd garlic"],
+  ["Egg curry","egg curry|anda curry","egg onion tomato"],
+  ["Egg bhurji","egg bhurji","egg onion tomato"],
+  ["Boiled egg","boiled egg","egg"],
+  ["Omelette","omelette|omelet","egg onion"],
+  ["Fish curry","fish curry|machher jhol","fish coconut tamarind"],
+  ["Prawn masala","prawn masala","fish onion"],
+  ["Mutton rogan josh","rogan josh|mutton curry","mutton onion garlic curd"],
+  ["Keema","keema|mutton keema","mutton onion garlic"],
+  ["Chicken 65","chicken 65","chicken curryleaf ginger garlic"],
+  ["Seekh kebab","seekh kebab|kebab","mutton onion ginger garlic"],
+  ["Roti / chapati","roti|chapati|phulka","wheatroti"],
+  ["Naan","naan|tandoori naan","maida curd"],
+  ["Garlic naan","garlic naan","maida garlic"],
+  ["Kulcha","kulcha|amritsari kulcha","maida onion"],
+  ["Missi roti","missi roti","besan wheatroti onion"],
+  ["Makki di roti","makki roti|makki di roti","maizeflour ghee"],
+  ["Bajra roti","bajra roti|bajre ki roti","millet ghee"],
+  ["Jowar roti","jowar roti","millet ghee"],
+  ["Ragi mudde","ragi mudde|ragi roti","millet"],
+  ["Samosa","samosa","maida potato matar cumin"],
+  ["Pakora","pakora|pakoda|bhajiya","besan onion potato"],
+  ["Aloo tikki","aloo tikki|tikki","potato maida"],
+  ["Pav bhaji","pav bhaji","maida potato onion tomato"],
+  ["Vada pav","vada pav","maida potato besan garlic"],
+  ["Pani puri","pani puri|golgappa|puchka","suji potato tamarind cumin mint"],
+  ["Bhel puri","bhel puri|bhel","rice onion potato tamarind"],
+  ["Sev puri","sev puri","besan potato onion"],
+  ["Aloo chaat","aloo chaat|chaat","potato onion tamarind"],
+  ["Corn chaat","corn chaat|sweet corn chaat","sweetcorn onion"],
+  ["Mirchi bajji","mirchi bajji|mirchi bhajji","chilli besan"],
+  ["Sweet potato chaat","sweet potato chaat","sweetpotato chilli"],
+  ["Gulab jamun","gulab jamun","khoya maida sugar ghee"],
+  ["Rasgulla","rasgulla|rasagolla","paneer sugar"],
+  ["Sooji halwa","sooji halwa|rava kesari|halwa","suji ghee sugar"],
+  ["Besan ladoo","besan ladoo","besan ghee sugar"],
+  ["Jalebi","jalebi","maida sugar"],
+  ["Kulfi","kulfi","icecream"],
+  ["Lassi","lassi","curd sugar"],
+  ["Mango lassi","mango lassi","mango curd sugar"],
+  ["Masala chai","chai|masala chai|milk tea","tea milk sugar spices"],
+  ["Filter coffee","filter coffee|coffee with milk","tea milk sugar"],
+  ["Sugarcane juice","sugarcane juice|ganne ka ras","sugar"],
+  ["Chaas (buttermilk)","chaas|buttermilk|chhaas","curd"],
+  ["Nimbu pani","nimbu pani|lemonade|lemon water","lemon sugar"],
+  ["Coconut water","coconut water","coconut"],
+  ["Raita","raita|boondi raita|cucumber raita","curd cucumber"],
+  ["Plain curd","plain curd","curd"],
+  ["Kachumber salad","kachumber|salad","cucumber tomato onion"],
+  ["Sprouts salad","sprouts salad|moong sprouts","moong onion tomato"],
+  ["Papad","papad","papad"],
+  ["Pickle","achar|pickle","pickle"],
+  ["Veg sandwich","veg sandwich|sandwich","maida potato tomato onion"],
+  ["Bread butter","bread butter|bread and butter","maida butter"],
+  ["Oats porridge","oats porridge|oatmeal","oats"],
+  ["Oats with milk","oats with milk","oats milk"],
+  ["Maggi noodles","maggi|noodles|instant noodles","maida onion"],
+  ["Pasta (Indian style)","pasta|penne","maida tomato onion garlic"],
+  ["Hakka noodles","hakka noodles","maida soysauce onion garlic cabbage"],
+  ["Veg manchurian","veg manchurian|manchurian","maida onion garlic soysauce"],
+  ["Chilli paneer","chilli paneer","paneer greencap onion garlic soysauce"],
+  ["Tomato soup","tomato soup","tomato onion garlic"],
+  ["Chicken soup","chicken soup","chicken garlic onion"],
+  ["Litti chokha","litti chokha|litti","wheatroti brinjal potato onion garlic"],
+  ["Gatte ki sabzi","gatte ki sabzi|gatte","besan curd"],
+  ["Pithla","pithla","besan onion"],
+  ["Dal baati","dal baati|baati","wheatroti ghee dal"]
+];
+const DISH_LIST = D.map(([n, a, ids]) => ({n, a:a.split("|"), ids:ids.split(" ")}));
+function dishInfo(d){
+  const parts = d.ids.map(id => FOOD_BY_ID[id]).filter(Boolean);
+  const high = parts.filter(p => p.l === "high");
+  const unk = parts.filter(p => p.l === "unk");
+  const level = high.length ? "high" : unk.length ? "unk" : "low";
+  return {level, high, unk, parts};
+}
+
+// ============================================================
+// UNUSUAL SYMPTOMS
+// red = warning sign that needs prompt medical assessment
+// ============================================================
+const UNUSUAL = [
+  {k:"blood", n:"Blood in stool", red:true},
+  {k:"black", n:"Black or tarry stool", red:true},
+  {k:"weightloss", n:"Unexplained weight loss", red:true},
+  {k:"fever", n:"Fever", red:true},
+  {k:"vomit", n:"Repeated vomiting", red:true},
+  {k:"nightwake", n:"Symptoms that wake me at night", red:true},
+  {k:"severepain", n:"Severe or worsening abdominal pain", red:true},
+  {k:"swallow", n:"Difficulty swallowing", red:true},
+  {k:"jaundice", n:"Yellow skin or eyes", red:true},
+  {k:"lump", n:"Lump or swelling in the abdomen", red:true},
+  {k:"faint", n:"Fainting or racing heartbeat", red:true},
+  {k:"breath", n:"Breathing difficulty or swelling of face, lips or throat", red:true, emergency:true},
+  {k:"tired", n:"Unusual tiredness or pale skin", red:false},
+  {k:"rash", n:"Rash or hives after eating", red:false},
+  {k:"other", n:"Other (describe in notes)", red:false}
+];
+const labelOf = k => (UNUSUAL.find(x => x.k === k) || {n:k}).n;
+const isRed = u => !!((UNUSUAL.find(x => x.k === u.type)) || {}).red;
+
+// ============================================================
+// ACCOUNTS AND STORAGE
+// Accounts and entries live in THIS browser. Passwords are hashed
+// with PBKDF2. This version has no server; see the Disclaimer.
+// ============================================================
+const USERS_KEY = "gc.users";
+const SESSION_KEY = "gc.session";
+const DISCLAIMER_VERSION = "1.0";
+const blank = () => ({ack:false, meals:[], symptoms:[], unusual:[], meds:[], reintro:{}});
+const MED_EFFECTS = ["Nausea","Diarrhoea","Constipation","Stomach pain","Bloating or gas","Headache","Dizziness","Tiredness","Dry mouth","Rash or itching"];
+let CURRENT = null;
+let state = blank();
+let tab = "auth";
+let authMode = "login";
+let PREV_TAB = "today";
+
+function getUsers(){ try { return JSON.parse(localStorage.getItem(USERS_KEY)) || {}; } catch(e) { return {}; } }
+function setUsers(u){ localStorage.setItem(USERS_KEY, JSON.stringify(u)); }
+const dataKey = u => "gc.data." + u;
+function loadData(u){
+  try { return Object.assign(blank(), JSON.parse(localStorage.getItem(dataKey(u))) || {}); }
+  catch(e) { return blank(); }
+}
+function save(){
+  if (!CURRENT) return;
+  try { localStorage.setItem(dataKey(CURRENT), JSON.stringify(state)); }
+  catch(e) { alert("Could not save on this device. Export your data soon."); }
+}
+const enc = new TextEncoder();
+const toHex = buf => [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, "0")).join("");
+const fromHex = h => Uint8Array.from(h.match(/../g).map(x => parseInt(x, 16)));
+async function hashPassword(pw, saltHex){
+  const salt = saltHex ? fromHex(saltHex) : crypto.getRandomValues(new Uint8Array(16));
+  const key = await crypto.subtle.importKey("raw", enc.encode(pw), "PBKDF2", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits({name:"PBKDF2", salt, iterations:150000, hash:"SHA-256"}, key, 256);
+  return {salt: toHex(salt), hash: toHex(bits)};
+}
+function showErr(msg){
+  const el = document.getElementById("authErr");
+  if (el) { el.textContent = msg; } else { alert(msg); }
+}
+const val = id => { const el = document.getElementById(id); return el ? el.value : ""; };
+
+async function createAccount(){
+  const u = val("suEmail").trim().toLowerCase();
+  const p = val("suPass");
+  const p2 = val("suPass2");
+  const agreed = document.getElementById("suAgree") && document.getElementById("suAgree").checked;
+  if (!window.crypto || !crypto.subtle) return showErr("Accounts need this page to be opened over https, or on localhost.");
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(u)) return showErr("Please enter a valid email address, such as name@example.com.");
+  if (p.length < 8) return showErr("Password must be at least 8 characters.");
+  if (p !== p2) return showErr("The two passwords do not match.");
+  if (!agreed) return showErr("Please read the full disclaimer and tick the box to create an account.");
+  const users = getUsers();
+  if (users[u]) return showErr("An account with this email already exists on this device. Sign in instead.");
+  const h = await hashPassword(p);
+  users[u] = {...h, created: new Date().toISOString(), disclaimer: DISCLAIMER_VERSION, consentAt: new Date().toISOString()};
+  setUsers(users);
+  signIn(u, true);
+}
+async function login(){
+  const u = val("liEmail").trim().toLowerCase();
+  const p = val("liPass");
+  const rec = getUsers()[u];
+  if (!rec) return showErr("No account matches that email and password on this device.");
+  const h = await hashPassword(p, rec.salt);
+  if (h.hash !== rec.hash) return showErr("No account matches that email and password on this device.");
+  signIn(u, false);
+}
+function signIn(u, fresh){
+  CURRENT = u;
+  localStorage.setItem(SESSION_KEY, u);
+  state = loadData(u);
+  if (fresh) { state.ack = true; save(); }
+  tab = "today";
+  render();
+}
+function signOut(){
+  CURRENT = null;
+  localStorage.removeItem(SESSION_KEY);
+  state = blank();
+  tab = "auth";
+  authMode = "login";
+  render();
+}
+function deleteAccount(){
+  if (!confirm("Delete your account and ALL entries on this device? This cannot be undone.")) return;
+  const users = getUsers();
+  const u = CURRENT;
+  delete users[u];
+  setUsers(users);
+  try { localStorage.removeItem(dataKey(u)); } catch(e) {}
+  signOut();
+}
+function setAuthMode(m){ authMode = m; render(); }
+function openDisclaimer(){ PREV_TAB = tab; tab = "disclaimer"; render(); window.scrollTo(0,0); }
+function closeDisclaimer(){ tab = CURRENT ? "account" : "auth"; render(); }
+
+// ============================================================
+// DATES
+// ============================================================
+const pad = n => String(n).padStart(2, "0");
+const dayKey = d => { const x = new Date(d); return `${x.getFullYear()}-${pad(x.getMonth()+1)}-${pad(x.getDate())}`; };
+const todayKey = () => dayKey(new Date());
+const futureDay = k => k > todayKey();
+function isoForDay(k){
+  if (k === todayKey()) return new Date().toISOString();
+  const [y, m, d] = k.split("-").map(Number);
+  return new Date(y, m-1, d, 12, 0).toISOString();
+}
+const fmt = iso => new Date(iso).toLocaleString([], {day:"numeric", month:"short", hour:"2-digit", minute:"2-digit"});
+const fmtDayLong = iso => {
+  const s = /^\d{4}-\d{2}-\d{2}$/.test(iso) ? iso : dayKey(iso);
+  const [y, m, d] = s.split("-").map(Number);
+  return new Date(y, m-1, d).toLocaleDateString([], {weekday:"short", day:"numeric", month:"short", year:"numeric"});
+};
+const fmtDay = iso => new Date(iso).toLocaleDateString([], {day:"numeric", month:"short"});
+const HOUR = 3600e3;
+const BRISTOL = ["1 · hard lumps","2 · lumpy","3 · cracked sausage","4 · smooth sausage","5 · soft blobs","6 · mushy","7 · watery"];
+const STATUS_LABEL = {untested:"Not tested", testing:"Testing now", tolerated:"Tolerated", not_tolerated:"Not tolerated"};
+const GROUPS = ["Avoid · Fructans","Avoid · Galactans","Avoid · Lactose","Avoid · Excess fructose","Avoid · Polyols"];
+const PERIODS = [[15,"15 days"],[20,"20 days"],[30,"1 month"],[90,"3 months"],[7,"1 week"]];
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+const LBL = {low:"Low · green", high:"High · red", unk:"Check · not classified"};
+const tag = level => `<span class="tag ${level}">${LBL[level]}</span>`;
+const bristolOptions = () => BRISTOL.map((b, i) => `<option value="${i+1}">${b}</option>`).join("");
+const scoreOptions = () => [0,1,2,3,4,5].map(n => `<option>${n}</option>`).join("");
+const unusualOptions = () => UNUSUAL.map(u => `<option value="${u.k}">${u.red ? "⚠ " : ""}${esc(u.n)}</option>`).join("");
+const severityOptions = () => `<option value="1">Mild</option><option value="2">Moderate</option><option value="3">Severe</option>`;
+
+// ============================================================
+// MATCHING
+// ============================================================
+function norm(token){
+  return token.toLowerCase()
+    .replace(/^[\d\s./-]+/, "")
+    .replace(/\b(cups?|bowls?|plates?|katoris?|pieces?|glass(es)?|tbsp|tsp|nos?|servings?)\b/g, "")
+    .replace(/\s+/g, " ").trim();
+}
+function findIn(list, token, loose = true){
+  const base = norm(token);
+  if (base.length < 2) return null;
+  for (const t of [base, base.replace(/s$/, "")]) {
+    const hit = list.find(x => x.a.includes(t))
+      || (loose && list.find(x => x.a.some(a => a.length >= 4 && a.includes(t))))
+      || (loose && list.find(x => x.a.some(a => a.length >= 4 && t.includes(a))));
+    if (hit) return hit;
+  }
+  return null;
+}
+function parseMeal(text){
+  return text.split(/,|\band\b|\bwith\b|\+|\//i).map(s => s.trim()).filter(Boolean).map(tok => {
+    const d = findIn(DISH_LIST, tok, false) || (tok.trim().length > 3 ? findIn(DISH_LIST, tok, true) : null);
+    if (d) {
+      const info = dishInfo(d);
+      const why = info.level === "low" ? "All ingredients are on the enjoy list"
+        : (info.high.length ? "High: " + info.high.map(p => p.n).join(", ") : "Check: " + info.unk.map(p => p.n).join(", "));
+      return {text:tok, name:d.n, kind:"dish", level:info.level, why};
+    }
+    const f = findIn(FOOD_LIST, tok);
+    if (f) return {text:tok, name:f.n, kind:"food", level:f.l, why:f.note || f.s};
+    return {text:tok, name:null, kind:"none", level:"unk", why:"Not on the chart and not in the dish list"};
+  });
+}
+
+// ============================================================
+// ACTIONS
+// ============================================================
+function addMealOn(day, text){
+  const t = (text || "").trim();
+  if (!t) { alert("Type what you ate first."); return; }
+  if (futureDay(day)) { alert("You can only log today or earlier."); return; }
+  state.meals.push({id:Date.now(), at:isoForDay(day), text:t, items:parseMeal(t)});
+  save(); render();
+}
+function addSymptomOn(day, bris, pain, bloat, note){
+  if (futureDay(day)) { alert("You can only log today or earlier."); return; }
+  state.symptoms.push({id:Date.now(), at:isoForDay(day), bristol:+bris, pain:+pain, bloat:+bloat, note:(note || "").trim()});
+  save(); render();
+}
+function addUnusualOn(day, type, severity, note){
+  if (futureDay(day)) { alert("You can only log today or earlier."); return; }
+  const entry = {id:Date.now(), at:isoForDay(day), type, severity:+severity, note:(note || "").trim()};
+  state.unusual.push(entry);
+  save();
+  if (isRed(entry)) {
+    alert("You have logged a warning sign. Please contact a doctor soon. If you have trouble breathing, swelling of the face, lips or throat, fainting, or heavy bleeding, call 112 now.");
+  }
+  render();
+}
+function addMed(){
+  const name = val("mName").trim();
+  if (!name) { alert("Type the medicine name first."); return; }
+  const start = val("mStart") || todayKey();
+  const end = val("mEnd");
+  if (futureDay(start) || (end && futureDay(end))) { alert("Dates cannot be in the future."); return; }
+  if (end && end < start) { alert("The stop date is before the start date."); return; }
+  const effects = [...document.querySelectorAll(".me-eff:checked")].map(c => c.value);
+  state.meds.push({id:Date.now(), name, dose:val("mDose").trim(), how:val("mHow").trim(), start, end: end || "", effect: val("mEffect") || "unsure", effects, note: val("mNote").trim()});
+  save(); render();
+}
+function addMeal(){ addMealOn(val("logDate") || todayKey(), val("mealText")); }
+function addSymptom(){ addSymptomOn(val("logDate") || todayKey(), val("bris"), val("pain"), val("bloat"), val("snote")); }
+function saveUnusual(){ addUnusualOn(val("logDate") || todayKey(), val("uType"), val("uSev"), val("uNote")); }
+function del(kind, id){
+  if (!confirm("Remove this entry?")) return;
+  state[kind] = state[kind].filter(x => x.id !== id);
+  save(); render();
+}
+function clearAll(){
+  if (confirm("Delete ALL entries on this account? Your login stays.")) {
+    state = Object.assign(blank(), {ack:true}); save(); render();
+  }
+}
+function setGroup(i, status){
+  if (status === "testing") {
+    const other = GROUPS.findIndex((g, j) => j !== i && state.reintro[j] && state.reintro[j].status === "testing");
+    if (other !== -1) { alert("Finish testing \"" + GROUPS[other] + "\" first. Test one group at a time."); return; }
+  }
+  if (status === "untested") delete state.reintro[i];
+  else state.reintro[i] = {status, at:new Date().toISOString()};
+  save(); render();
+}
+function exportCSV(){
+  const rows = [["type","time","details","levels_or_scores"]];
+  state.meals.forEach(m => rows.push(["meal", m.at, m.text, m.items.map(i => `${i.text}:${i.level}`).join(" | ")]));
+  state.symptoms.forEach(s => rows.push(["symptom", s.at, s.note, `bristol=${s.bristol};pain=${s.pain};bloat=${s.bloat}`]));
+  state.unusual.forEach(u => rows.push(["unusual", u.at, labelOf(u.type) + (u.note ? ": " + u.note : ""), `severity=${u.severity};warning_sign=${isRed(u)}`]));
+  (state.meds || []).forEach(m => rows.push(["medicine", m.start, `${m.name}${m.dose ? " " + m.dose : ""}${m.how ? ", " + m.how : ""}${m.end ? " (stopped " + m.end + ")" : ""}`, `symptoms=${m.effect};side_effects=${(m.effects || []).join("; ")}${m.note ? ";note=" + m.note : ""}`]));
+  GROUPS.forEach((g, i) => { if (state.reintro[i]) rows.push(["reintroduction", state.reintro[i].at, g, state.reintro[i].status]); });
+  const csv = rows.map(r => r.map(c => `"${String(c).replace(/"/g,'""')}"`).join(",")).join("\n");
+  const box = document.getElementById("csvOut");
+  box.value = csv; box.style.display = "block"; box.focus(); box.select();
+}
+
+// ============================================================
+// INSIGHTS
+// ============================================================
+function computeInsights(){
+  const bad = state.symptoms.filter(s => s.pain >= 3 || s.bloat >= 3);
+  const stats = {};
+  state.meals.forEach(m => {
+    [...new Set(m.items.filter(i => i.name && i.level === "high").map(i => i.name))].forEach(n => {
+      stats[n] = stats[n] || {eaten:0, followed:0};
+      stats[n].eaten++;
+    });
+  });
+  bad.forEach(s => {
+    const t = new Date(s.at).getTime();
+    const before = state.meals.filter(m => { const d = t - new Date(m.at).getTime(); return d >= 0 && d <= 24 * HOUR; });
+    [...new Set(before.flatMap(m => m.items.filter(i => i.name && i.level === "high").map(i => i.name)))].forEach(n => {
+      if (stats[n]) stats[n].followed++;
+    });
+  });
+  const rows = Object.entries(stats)
+    .filter(([, v]) => v.eaten >= 3)
+    .map(([name, v]) => ({name, ...v, ratio: v.followed / v.eaten}))
+    .sort((a, b) => b.ratio - a.ratio);
+  return {badCount: bad.length, rows};
+}
+
+// ============================================================
+// FOOD AND DISH SEARCH CARDS
+// ============================================================
+function foodCard(f){
+  return `<div class="card">
+    <div class="row"><strong>${esc(f.n)}</strong>${tag(f.l)}</div>
+    <div class="muted">${esc(f.s)}${f.note ? " · " + esc(f.note) : ""}</div>
+  </div>`;
+}
+function dishCard(d){
+  const info = dishInfo(d);
+  const why = info.level === "low" ? "Every ingredient is on the enjoy list."
+    : info.high.length ? "High because of: " + info.high.map(p => esc(p.n)).join(", ") + "."
+    : "Needs checking: " + info.unk.map(p => esc(p.n)).join(", ") + ".";
+  return `<div class="card">
+    <div class="row"><strong>${esc(d.n)}</strong>${tag(info.level)}</div>
+    <div class="muted">${why}</div>
+    <div class="muted" style="margin-top:4px">Typical ingredients: ${d.ids.map(id => esc(FOOD_BY_ID[id] ? FOOD_BY_ID[id].n : id)).join(", ")}</div>
+  </div>`;
+}
+function renderFood(q){
+  const box = document.getElementById("results");
+  if (!box) return;
+  const t = q.trim().toLowerCase();
+  const hit = x => !t || x.n.toLowerCase().includes(t) || x.a.some(a => a.includes(t));
+  const foods = FOOD_LIST.filter(hit);
+  const dishes = DISH_LIST.filter(hit);
+  box.innerHTML = `
+    <h3>Foods from the chart (${foods.length})</h3>
+    ${foods.length ? foods.slice(0, 200).map(foodCard).join("") : '<p class="muted">No matching food.</p>'}
+    <h3>Indian dishes (${dishes.length})</h3>
+    ${dishes.length ? dishes.slice(0, 200).map(dishCard).join("") : '<p class="muted">No matching dish.</p>'}`;
+}
+
+// ============================================================
+// CALENDAR AND HISTORY HELPERS
+// ============================================================
+let CAL = {year:new Date().getFullYear(), month:new Date().getMonth(), selected:todayKey(), mode:null};
+let REPORT_DAYS = 15;
+function calShift(n){ const d = new Date(CAL.year, CAL.month + n, 1); CAL.year = d.getFullYear(); CAL.month = d.getMonth(); render(); }
+function calToday(){ const d = new Date(); CAL = {year:d.getFullYear(), month:d.getMonth(), selected:todayKey(), mode:null}; render(); }
+function selectDay(k){
+  const d = new Date(k + "T12:00");
+  CAL.selected = k; CAL.mode = null; CAL.year = d.getFullYear(); CAL.month = d.getMonth();
+  render();
+}
+function setCalMode(m){ CAL.mode = CAL.mode === m ? null : m; render(); }
+function calSave(kind){
+  const day = CAL.selected;
+  if (kind === "meal") addMealOn(day, val("calMeal"));
+  if (kind === "sym") addSymptomOn(day, val("calBris"), val("calPain"), val("calBloat"), val("calNote"));
+  if (kind === "unusual") addUnusualOn(day, val("calType"), val("calSev"), val("calUNote"));
+}
+function dayEntries(k){
+  const out = [];
+  state.meals.filter(x => dayKey(x.at) === k).forEach(x => out.push({kind:"meal", x}));
+  state.symptoms.filter(x => dayKey(x.at) === k).forEach(x => out.push({kind:"sym", x}));
+  state.unusual.filter(x => dayKey(x.at) === k).forEach(x => out.push({kind:"unusual", x}));
+  return out.sort((a, b) => new Date(a.x.at) - new Date(b.x.at));
+}
+function entryRow(e){
+  if (e.kind === "meal") return `<div class="row"><span><strong>Meal:</strong> ${esc(e.x.text)}<div class="muted">${fmt(e.x.at)}</div></span>
+    <span>${e.x.items.map(i => tag(i.level)).join(" ")} <button class="small" onclick="del('meals',${e.x.id})">Remove</button></span></div>`;
+  if (e.kind === "sym") return `<div class="row"><span><strong>Check-in:</strong> pain ${e.x.pain}/5 · bloating ${e.x.bloat}/5 · Bristol ${e.x.bristol}
+    <div class="muted">${fmt(e.x.at)}${e.x.note ? " · " + esc(e.x.note) : ""}</div></span>
+    <button class="small" onclick="del('symptoms',${e.x.id})">Remove</button></div>`;
+  return `<div class="row"><span><strong>Unusual:</strong> ${esc(labelOf(e.x.type))} · severity ${e.x.severity}/3
+    <div class="muted">${fmt(e.x.at)}${e.x.note ? " · " + esc(e.x.note) : ""}</div></span>
+    <span>${isRed(e.x) ? '<span class="tag high">Warning sign</span> ' : ""}<button class="small" onclick="del('unusual',${e.x.id})">Remove</button></span></div>`;
+}
+function calForm(){
+  if (futureDay(CAL.selected)) return '<p class="muted">You can only log today or earlier days.</p>';
+  if (CAL.mode === "meal") return `<label for="calMeal">What did you eat?</label>
+    <textarea id="calMeal" rows="2" placeholder="e.g. dal, jeera aloo, 2 rotis"></textarea>
+    <button class="primary" onclick="calSave('meal')">Save meal</button>`;
+  if (CAL.mode === "sym") return `<label for="calBris">Stool type</label><select id="calBris">${bristolOptions()}</select>
+    <label for="calPain">Pain (0 to 5)</label><select id="calPain">${scoreOptions()}</select>
+    <label for="calBloat">Bloating (0 to 5)</label><select id="calBloat">${scoreOptions()}</select>
+    <label for="calNote">Notes (optional)</label><input id="calNote">
+    <button class="primary" onclick="calSave('sym')">Save check-in</button>`;
+  if (CAL.mode === "unusual") return `<label for="calType">What happened?</label><select id="calType">${unusualOptions()}</select>
+    <label for="calSev">How severe?</label><select id="calSev">${severityOptions()}</select>
+    <label for="calUNote">Notes (optional)</label><input id="calUNote">
+    <button class="primary" onclick="calSave('unusual')">Save unusual symptom</button>`;
+  return "";
+}
+function renderHistory(q){
+  const box = document.getElementById("histList");
+  if (!box) return;
+  const t = (q || "").trim().toLowerCase();
+  const meals = [...state.meals].filter(m => !t || m.text.toLowerCase().includes(t))
+    .sort((a, b) => new Date(b.at) - new Date(a.at));
+  if (!meals.length) { box.innerHTML = '<p class="muted">No meals match.</p>'; return; }
+  const groups = {};
+  meals.forEach(m => { const k = dayKey(m.at); (groups[k] = groups[k] || []).push(m); });
+  box.innerHTML = Object.keys(groups).map(k => `<div class="card">
+    <strong>${fmtDayLong(k)}</strong> <span class="muted">· ${groups[k].length} meal${groups[k].length > 1 ? "s" : ""}</span>
+    ${groups[k].map(m => `<div class="row"><span>${esc(m.text)}<div class="muted">${fmt(m.at)}</div></span>
+      <span>${m.items.map(i => tag(i.level)).join(" ")} <button class="small" onclick="del('meals',${m.id})">Remove</button></span></div>`).join("")}
+  </div>`).join("");
+}
+function reportRows(){
+  const sel = document.getElementById("days");
+  if (sel) REPORT_DAYS = +sel.value;
+  const cut = Date.now() - REPORT_DAYS * 24 * HOUR;
+  const inRange = x => new Date(x.at).getTime() >= cut;
+  return {
+    meals: state.meals.filter(inRange).sort((a, b) => new Date(a.at) - new Date(b.at)),
+    syms: state.symptoms.filter(inRange).sort((a, b) => new Date(a.at) - new Date(b.at)),
+    unusual: state.unusual.filter(inRange).sort((a, b) => new Date(a.at) - new Date(b.at))
+  };
+}
+function redBanner(){
+  const recent = state.unusual.filter(u => isRed(u) && (Date.now() - new Date(u.at).getTime()) < 7 * 24 * HOUR);
+  if (!recent.length) return "";
+  const last = recent[recent.length - 1];
+  return `<div class="notice strong"><strong>You recorded a warning sign on ${fmtDayLong(last.at)}: ${esc(labelOf(last.type))}.</strong>
+    <div style="margin-top:4px">Please contact a doctor soon. If you have trouble breathing, swelling of the face, lips or throat, fainting, or heavy bleeding, call 112 now.</div></div>`;
+}
+
+// ============================================================
+// VIEWS
+// ============================================================
+function authView(){
+  const su = authMode === "signup";
+  return `
+    <h2>${su ? "Create your account" : "Sign in"}</h2>
+    <div class="tabs-auth">
+      <button class="small ${su ? "" : "on"}" onclick="setAuthMode('login')">Sign in</button>
+      <button class="small ${su ? "on" : ""}" onclick="setAuthMode('signup')">Create account</button>
+    </div>
+    <div class="card">
+      ${su ? `
+        <label for="suEmail">Email address</label><input id="suEmail" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="you@example.com">
+        <label for="suPass">Password (at least 8 characters)</label><input id="suPass" type="password" autocomplete="new-password">
+        <label for="suPass2">Repeat password</label><input id="suPass2" type="password" autocomplete="new-password">
+        <div class="notice strong" style="margin-top:12px">
+          <strong>Please read the Disclaimer before you continue.</strong> This app does not give medical advice, diagnose conditions, or replace your doctor, dietitian, or emergency care.
+          <div style="margin-top:6px"><button class="small" onclick="openDisclaimer()">Read the full disclaimer</button></div>
+        </div>
+        <label style="display:flex;gap:8px;align-items:flex-start;color:var(--fg)">
+          <input id="suAgree" type="checkbox" style="width:auto;margin:4px 0 0">
+          <span>I have read and understood the full disclaimer, and I am 18 or older, or I use this with a parent or carer's agreement.</span>
+        </label>
+        <button class="primary" onclick="createAccount()">Create account</button>
+      ` : `
+        <label for="liEmail">Email address</label><input id="liEmail" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="you@example.com">
+        <label for="liPass">Password</label><input id="liPass" type="password" autocomplete="current-password">
+        <button class="primary" onclick="login()">Sign in</button>
+      `}
+      <p id="authErr" class="muted" style="color:var(--red)"></p>
+      <p class="muted">Your account and entries are kept in this browser. They do not sync to other devices in this version.</p>
+    </div>
+    <p class="footer-note"><button class="small" onclick="openDisclaimer()">Disclaimer</button></p>`;
+}
+
+function disclaimerView(){
+  return `
+    <h2>Disclaimer</h2>
+    <div class="card disc">
+      <div class="notice"><strong>Gut Companion is not medical advice.</strong> It does not diagnose, treat, cure or prevent any condition. Nothing in the app, including food levels, insights, reintroduction records, reports, unusual-symptom records, or answers from the Gut Assistant, replaces advice from a doctor, gastroenterologist, dietitian or other qualified health professional.</div>
+      <h3>Emergencies</h3>
+      <p>If you have heavy bleeding, black or bloody stools, trouble breathing, swelling of the face, lips or throat, fainting, chest pain, or severe or worsening pain, call emergency services now. In India, dial 112. Do not wait for the app to tell you what to do.</p>
+      <h3>Food information</h3>
+      <p>Food levels come from a published chart supplied to the app. The chart marks foods to avoid or enjoy. It gives no moderate levels or portion sizes, and it has not been checked against your individual needs. Dish levels are estimates based on typical home recipes. Restaurant and household versions differ, and packaged products vary. Items marked "Check" have not been classified.</p>
+      <h3>Patterns and insights</h3>
+      <p>Insights are simple counts from what you record yourself. A food that appears before bad days has not been shown to cause them. Small numbers of entries can mislead. Discuss patterns with a clinician before you change anything.</p>
+      <h3>Reintroduction</h3>
+      <p>Foods should only be removed or reintroduced under the guidance of a qualified professional. The app records results but gives no doses, timings or plans. It is not a substitute for professional direction.</p>
+      <h3>Unusual symptoms</h3>
+      <p>The unusual-symptoms section is a record for you and your clinician. It cannot assess symptoms. Some listed symptoms are warning signs that need prompt medical assessment, and logging them in the app does not make anyone aware of them.</p>
+      <h3>Gut Assistant</h3>
+      <p>The assistant gives answers from fixed rules or from an optional model that you or someone else has connected. Its answers may be incomplete or wrong. It cannot diagnose, interpret your symptoms, or give dosing. A connected model is run by whoever set it up.</p>
+      <h3>Eating and wellbeing</h3>
+      <p>If tracking food causes distress, anxiety about eating, or pressure to eat less or skip meals, stop using the app for food decisions and speak to a doctor or dietitian. Do not restrict foods or meals beyond what a professional has advised.</p>
+      <h3>Special situations</h3>
+      <p>Speak to a clinician before making dietary changes if you are pregnant or breastfeeding, care for a child or teenager, have diabetes or kidney disease, take medication, or have a history of an eating disorder.</p>
+      <h3>Your data</h3>
+      <p>In this version, accounts and entries are stored only in the browser on the device you use. Passwords are stored as one-way hashes, but this version has no server, so anyone with access to the device or browser may be able to read the stored entries. Do not use shared or public devices. Clearing browser data deletes your entries, so export a copy regularly.</p>
+      <h3>No warranty</h3>
+      <p>The app is provided "as is", without warranty of accuracy, completeness or fitness for any purpose. To the fullest extent the law allows, the people who built and published it are not liable for any loss, injury or decision arising from its use.</p>
+      <h3>Age</h3>
+      <p>The app is intended for adults. Under-18s should use it only with a parent or carer who is involved in their care.</p>
+      <p class="muted">Disclaimer version ${DISCLAIMER_VERSION}.</p>
+    </div>
+    <button class="primary" onclick="closeDisclaimer()">Back</button>`;
+}
+
+function accountView(){
+  const rec = getUsers()[CURRENT] || {};
+  return `
+    <h2>Account</h2>
+    <div class="card">
+      <div class="row"><strong>Signed in as</strong><span>${esc(CURRENT)}</span></div>
+      <div class="row"><strong>Account created</strong><span>${rec.created ? fmtDayLong(rec.created) : "—"}</span></div>
+      <div class="row"><strong>Disclaimer accepted</strong><span>${rec.consentAt ? fmtDayLong(rec.consentAt) : "—"}</span></div>
+      <button class="primary" onclick="signOut()">Sign out</button>
+    </div>
+    <div class="card">
+      <strong>Your data</strong>
+      <button class="small wide" onclick="exportCSV()">Show my entries as CSV to copy</button>
+      <textarea id="csvOut" rows="6" readonly style="display:none"></textarea>
+      <button class="small wide" onclick="clearAll()">Delete all my entries (keep account)</button>
+      <button class="small wide" onclick="deleteAccount()">Delete my account and all entries</button>
+    </div>
+    <div class="card"><button class="small wide" onclick="openDisclaimer()">Read the disclaimer</button></div>`;
+}
+
+function medForm(){
+  return `<div class="card"><strong>Add a medicine</strong>
+    <label for="mName">Medicine name</label><input id="mName" placeholder="e.g. Mebeverine">
+    <label for="mDose">Dose as written on the packet (optional)</label><input id="mDose" placeholder="e.g. 135 mg">
+    <label for="mHow">How often (optional)</label><input id="mHow" placeholder="e.g. twice a day, before meals">
+    <label for="mStart">Started on</label><input id="mStart" type="date" max="${todayKey()}" value="${todayKey()}">
+    <label for="mEnd">Stopped on (leave blank if still taking)</label><input id="mEnd" type="date" max="${todayKey()}">
+    <label for="mEffect">Since starting, how have your symptoms been?</label><select id="mEffect"><option value="unsure">Not sure</option><option value="better">Better</option><option value="same">No change</option><option value="worse">Worse</option></select>
+    <div class="muted" style="margin-top:8px">Side effects you noticed (tick any)</div>
+    ${MED_EFFECTS.map(e => `<label style="display:block;font-weight:normal;margin:4px 0"><input type="checkbox" class="me-eff" value="${esc(e)}" style="width:auto;margin:0 8px 0 0">${esc(e)}</label>`).join("")}
+    <label for="mNote">Notes (optional)</label><input id="mNote">
+    <button class="primary" onclick="addMed()">Save medicine</button>
+  </div>`;
+}
+const VIEWS = {
+  meds(){
+    const EFF = {better:"Better", same:"No change", worse:"Worse", unsure:"Not sure"};
+    const list = [...state.meds].sort((a, b) => (b.start > a.start ? 1 : b.start < a.start ? -1 : 0));
+    const worse = list.filter(m => m.effect === "worse").length;
+    const rows = list.map(m => `<div class="row"><span><strong>${esc(m.name)}</strong>${m.dose ? " · " + esc(m.dose) : ""}${m.how ? " · " + esc(m.how) : ""}
+      <div class="muted">Started ${esc(m.start)}${m.end ? " · stopped " + esc(m.end) : " · still taking"}</div>
+      <div class="muted">Symptoms: ${esc(EFF[m.effect] || "Not sure")}${m.effects && m.effects.length ? " · Side effects: " + m.effects.map(esc).join(", ") : " · No side effects noted"}${m.note ? " · " + esc(m.note) : ""}</div></span>
+      <button class="small" onclick="del('meds',${m.id})">Remove</button></div>`).join("");
+    return `
+      <div class="warn">This is a record, not medical advice. Do not start, stop or change a medicine because of this log. Talk to your doctor or pharmacist first. If you have trouble breathing, or swelling of the face, lips or throat, call 112 now.</div>
+      <h2>Medicines</h2>
+      ${medForm()}
+      <div class="card"><strong>Your medicines</strong>${worse ? ` <span class="muted">· ${worse} marked as making symptoms worse</span>` : ""}
+        ${rows || '<p class="muted">No medicines logged yet.</p>'}</div>`;
+  },
+  today(){
+    const meals = state.meals.filter(m => dayKey(m.at) === todayKey());
+    const syms = state.symptoms.filter(s => dayKey(s.at) === todayKey());
+    const uns = state.unusual.filter(u => dayKey(u.at) === todayKey());
+    const ti = GROUPS.findIndex((g, i) => state.reintro[i] && state.reintro[i].status === "testing");
+    return `
+      <div class="warn">This is a logging tool, not medical advice. Seek medical care for blood in stool, unexplained weight loss, night-time symptoms, or severe pain.</div>
+      <h2>Today</h2>
+      <div class="card">
+        <div class="row"><strong>Meals logged</strong><span>${meals.length}</span></div>
+        <div class="row"><strong>Symptom check-ins</strong><span>${syms.length}</span></div>
+        <div class="row"><strong>Unusual symptoms</strong><span>${uns.length}</span></div>
+        <div class="row"><strong>Reintroduction</strong><span>${ti !== -1 ? "Testing " + esc(GROUPS[ti].replace("Avoid · ", "")) : "No test running"}</span></div>
+        <button class="primary" onclick="go('log')">Log a meal or symptom</button>
+      </div>
+      <div class="card"><strong>Meals today</strong>
+        ${meals.length ? meals.map(m => `<div class="row"><span>${esc(m.text)}<div class="muted">${fmt(m.at)}</div></span><button class="small" onclick="del('meals',${m.id})">Remove</button></div>`).join("") : '<p class="muted">Nothing yet.</p>'}
+      </div>
+      <div class="card"><strong>Symptoms today</strong>
+        ${syms.length ? syms.map(s => `<div class="row"><span>Pain ${s.pain}/5 · Bloating ${s.bloat}/5 · Bristol ${s.bristol}<div class="muted">${fmt(s.at)}${s.note ? " · " + esc(s.note) : ""}</div></span><button class="small" onclick="del('symptoms',${s.id})">Remove</button></div>`).join("") : '<p class="muted">No check-ins today.</p>'}
+      </div>`;
+  },
+
+  calendar(){
+    const first = new Date(CAL.year, CAL.month, 1);
+    const lead = (first.getDay() + 6) % 7;
+    const total = new Date(CAL.year, CAL.month + 1, 0).getDate();
+    const cells = Array(lead).fill(null);
+    for (let d = 1; d <= total; d++) cells.push(`${CAL.year}-${pad(CAL.month + 1)}-${pad(d)}`);
+    while (cells.length % 7) cells.push(null);
+    const today = todayKey();
+    const grid = cells.map(k => {
+      if (!k) return '<div class="cal-cell empty"></div>';
+      const m = state.meals.filter(x => dayKey(x.at) === k).length;
+      const s = state.symptoms.filter(x => dayKey(x.at) === k).length;
+      const u = state.unusual.filter(x => dayKey(x.at) === k).length;
+      const cls = ["cal-cell", k === today ? "today" : "", k === CAL.selected ? "sel" : "", u ? "flag" : ""].join(" ");
+      return `<button class="${cls}" onclick="selectDay('${k}')" aria-label="${fmtDayLong(k)}">
+        <span class="dnum">${Number(k.slice(8))}</span>
+        <span class="dots">${m ? '<i class="dot meal"></i>' : ""}${s ? '<i class="dot sym"></i>' : ""}${u ? '<i class="dot warn"></i>' : ""}</span></button>`;
+    }).join("");
+    const monthName = first.toLocaleDateString([], {month:"long", year:"numeric"});
+    const dow = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].map(d => `<div class="cal-dow">${d}</div>`).join("");
+    const entries = dayEntries(CAL.selected);
+    return `
+      <h2>Calendar</h2>
+      <div class="card">
+        <div class="cal-head">
+          <button class="small" onclick="calShift(-1)">‹ Previous</button>
+          <strong>${monthName}</strong>
+          <button class="small" onclick="calShift(1)">Next ›</button>
+        </div>
+        <div style="text-align:center;margin:8px 0"><button class="small" onclick="calToday()">Go to today</button></div>
+        <div class="cal-grid">${dow}${grid}</div>
+        <div class="legend" style="margin-top:10px"><span><i class="dot meal"></i> Meal</span><span><i class="dot sym"></i> Check-in</span><span><i class="dot warn"></i> Unusual symptom</span></div>
+      </div>
+      <div class="card">
+        <strong>${fmtDayLong(CAL.selected)}</strong>
+        ${entries.length ? entries.map(entryRow).join("") : '<p class="muted">Nothing logged on this day yet.</p>'}
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">
+          <button class="small" onclick="setCalMode('meal')">+ Meal</button>
+          <button class="small" onclick="setCalMode('sym')">+ Symptoms</button>
+          <button class="small" onclick="setCalMode('unusual')">+ Unusual symptom</button>
+        </div>
+        ${CAL.mode ? calForm() : ""}
+      </div>`;
+  },
+
+  log(){
+    const recent = [...state.meals].sort((a, b) => new Date(b.at) - new Date(a.at)).slice(0, 5);
+    return `
+      <h2>Log</h2>
+      <div class="card">
+        <label for="logDate">Date</label>
+        <input id="logDate" type="date" value="${todayKey()}" max="${todayKey()}">
+        <p class="muted">Pick an earlier date to add something you forgot to log.</p>
+      </div>
+      <h2>Log a meal</h2>
+      <div class="card">
+        <label for="mealText">What did you eat? Separate items with commas.</label>
+        <textarea id="mealText" rows="3" placeholder="e.g. dal tadka, jeera aloo, 2 rotis, curd"></textarea>
+        <button class="primary" onclick="addMeal()">Save meal</button>
+        ${recent.length ? `<div class="muted" style="margin-top:12px">Recent meals</div>` + recent.map(m => `
+          <div class="row"><span>${esc(m.text)}</span><span>${m.items.map(i => tag(i.level)).join(" ")}</span></div>`).join("") : ""}
+      </div>
+      <h2>Log symptoms</h2>
+      <div class="card">
+        <label for="bris">Stool type (Bristol)</label>
+        <select id="bris">${bristolOptions()}</select>
+        <label for="pain">Pain (0 = none, 5 = severe)</label>
+        <select id="pain">${scoreOptions()}</select>
+        <label for="bloat">Bloating (0 = none, 5 = severe)</label>
+        <select id="bloat">${scoreOptions()}</select>
+        <label for="snote">Notes (optional)</label>
+        <input id="snote" placeholder="e.g. stressful day, poor sleep">
+        <button class="primary" onclick="addSymptom()">Save check-in</button>
+      </div>
+      <h2>Unusual symptoms</h2>
+      <div class="card">
+        <p class="muted">Use this for signs outside your usual pattern. Items marked ⚠ are warning signs that need prompt medical assessment.</p>
+        <label for="uType">What happened?</label>
+        <select id="uType">${unusualOptions()}</select>
+        <label for="uSev">How severe?</label>
+        <select id="uSev">${severityOptions()}</select>
+        <label for="uNote">Notes (optional)</label>
+        <input id="uNote" placeholder="When it started, what you noticed">
+        <button class="primary" onclick="saveUnusual()">Save unusual symptom</button>
+      </div>`;
+  },
+
+  food(){
+    return `
+      <h2>Food and dish lookup</h2>
+      <div class="warn">Foods come from the "Low FODMAP Diet – FODMAP Foods" chart (gastroconsa.com). Items on "Avoid" are marked high, items on "Enjoy" are marked low. The chart gives no moderate levels or portion sizes, so a "low" result does not mean unlimited. Items not on the chart are marked "Check". Dish levels assume typical home recipes.</div>
+      <input id="q" placeholder="Search: rice, dal, roti, hing, paneer…" oninput="renderFood(this.value)">
+      <div id="results"></div>`;
+  },
+
+  history(){
+    return `
+      <h2>Meal history</h2>
+      <input id="histQ" placeholder="Search your meals, e.g. dal or roti" oninput="renderHistory(this.value)">
+      <div id="histList"></div>`;
+  },
+
+  insights(){
+    const {badCount, rows} = computeInsights();
+    return `
+      <h2>Insights</h2>
+      <div class="warn">These are patterns in your own entries, not proof of cause. They need more data to mean much. Discuss them with your doctor or dietitian.</div>
+      <div class="card">
+        <div class="row"><strong>Check-ins logged</strong><span>${state.symptoms.length}</span></div>
+        <div class="row"><strong>Bad days (pain or bloating 3+)</strong><span>${badCount}</span></div>
+        <div class="row"><strong>Unusual symptoms logged</strong><span>${state.unusual.length}</span></div>
+      </div>
+      <div class="card">
+        <strong>High-level foods eaten before bad days</strong>
+        <p class="muted">Only items eaten at least 3 times are shown. "Followed by a bad day" means a bad check-in within 24 hours of eating it.</p>
+        ${rows.length ? `<table><tr><th>Food or dish</th><th>Eaten</th><th>Followed by bad day</th></tr>
+          ${rows.map(r => `<tr><td>${esc(r.name)}</td><td>${r.eaten}</td><td>${r.followed} (${Math.round(r.ratio*100)}%)</td></tr>`).join("")}</table>`
+          : '<p class="muted">Not enough data yet. Log meals and check-ins for a couple of weeks.</p>'}
+      </div>`;
+  },
+
+  test(){
+    const cards = GROUPS.map((g, i) => {
+      const s = state.reintro[i];
+      const status = s ? s.status : "untested";
+      const foods = FOOD_LIST.filter(f => f.s === g).map(f => f.n).join(", ");
+      let btns;
+      if (status === "untested") btns = `<button class="small" onclick="setGroup(${i},'testing')">Start test</button>`;
+      else if (status === "testing") btns = `<button class="small" onclick="setGroup(${i},'tolerated')">Tolerated</button><button class="small" onclick="setGroup(${i},'not_tolerated')">Not tolerated</button><button class="small" onclick="setGroup(${i},'untested')">Cancel</button>`;
+      else btns = `<button class="small" onclick="setGroup(${i},'untested')">Reset</button>`;
+      return `<div class="card">
+        <div class="row"><strong>${esc(g.replace("Avoid · ", ""))}</strong><span class="pill ${status}">${STATUS_LABEL[status]}</span></div>
+        <div class="muted">Foods in this group: ${esc(foods)}</div>
+        ${s ? `<div class="muted">Updated ${fmtDay(s.at)}</div>` : ""}
+        <div style="margin-top:8px">${btns}</div>
+      </div>`;
+    }).join("");
+    return `
+      <h2>Reintroduction</h2>
+      <div class="warn">Reintroduction is normally done under a dietitian's guidance. Doses and timing should come from your dietitian or your programme. This page records results only. Test one group at a time.</div>
+      ${cards}`;
+  },
+
+  report(){
+    const r = reportRows();
+    return `
+      <h2>Report</h2>
+      <div class="card noprint">
+        <label for="days">Report period</label>
+        <select id="days" onchange="render()">
+          ${PERIODS.map(([d, label]) => `<option value="${d}" ${d === REPORT_DAYS ? "selected" : ""}>${label}</option>`).join("")}
+        </select>
+        <button class="primary" onclick="window.print()">Print / save as PDF</button>
+      </div>
+      <div class="card">
+        <strong>Reintroduction results</strong>
+        <table>${GROUPS.map((g, i) => `<tr><td>${esc(g.replace("Avoid · ", ""))}</td><td>${STATUS_LABEL[state.reintro[i] ? state.reintro[i].status : "untested"]}</td></tr>`).join("")}</table>
+      </div>
+      <div class="card">
+        <strong>Unusual symptoms</strong>
+        ${r.unusual.length ? `<table><tr><th>When</th><th>What</th><th>Severity</th><th>Warning sign</th><th>Note</th></tr>
+          ${r.unusual.map(u => `<tr><td>${fmt(u.at)}</td><td>${esc(labelOf(u.type))}</td><td>${u.severity}/3</td><td>${isRed(u) ? "Yes" : "No"}</td><td>${esc(u.note)}</td></tr>`).join("")}</table>`
+          : '<p class="muted">None in this period.</p>'}
+      </div>
+      <div class="card">
+        <strong>Symptom check-ins</strong>
+        ${r.syms.length ? `<table><tr><th>When</th><th>Pain</th><th>Bloat</th><th>Bristol</th><th>Note</th></tr>
+          ${r.syms.map(s => `<tr><td>${fmt(s.at)}</td><td>${s.pain}</td><td>${s.bloat}</td><td>${s.bristol}</td><td>${esc(s.note)}</td></tr>`).join("")}</table>`
+          : '<p class="muted">No check-ins in this period.</p>'}
+      </div>
+      <div class="card">
+        <strong>Meals</strong>
+        ${r.meals.length ? `<table><tr><th>When</th><th>Meal</th><th>Items (level)</th></tr>
+          ${r.meals.map(m => `<tr><td>${fmt(m.at)}</td><td>${esc(m.text)}</td><td>${m.items.map(i => `${esc(i.name || i.text)} (${i.level})`).join(", ")}</td></tr>`).join("")}</table>`
+          : '<p class="muted">No meals in this period.</p>'}
+      </div>
+      <div class="card muted">
+        <strong>How to read this report</strong><br>
+        Levels come from the FODMAP chart supplied (Avoid = high, Enjoy = low). "Check" means the item is not on that chart. Dish levels assume typical home recipes. Symptom and unusual-symptom entries are self-reported and are not a diagnosis. This report is not medical advice. Share it with your clinician as a record.
+      </div>`;
+  }
+};
+
+// ============================================================
+// SHELL
+// ============================================================
+const TABS = [["today","Today"],["calendar","Calendar"],["log","Log"],["meds","Medicines"],["food","Food"],["history","History"],["insights","Insights"],["test","Test"],["report","Report"]];
+function go(k){ tab = k; render(); window.scrollTo(0, 0); }
+
+function render(){
+  const hdr = document.getElementById("hdrRight");
+  const nav = document.getElementById("nav");
+  if (!CURRENT) {
+    if (tab !== "disclaimer") tab = "auth";
+    if (hdr) hdr.innerHTML = "";
+    nav.innerHTML = "";
+    document.getElementById("app").innerHTML = tab === "disclaimer" ? disclaimerView() : authView();
+    renderAssistant();
+    return;
+  }
+  if (tab === "auth") tab = "today";
+  if (hdr) hdr.innerHTML = `<button class="hdr-btn" onclick="go('account')">Account</button>`;
+  nav.innerHTML = TABS.map(([k, l]) => `<button class="${k === tab ? "on" : ""}" onclick="go('${k}')">${l}</button>`).join("");
+  const body = tab === "account" ? accountView() : tab === "disclaimer" ? disclaimerView() : VIEWS[tab]();
+  document.getElementById("app").innerHTML = (tab === "today" || tab === "log" ? redBanner() : "") + body;
+  if (tab === "food") renderFood("");
+  if (tab === "history") renderHistory("");
+  renderAssistant();
+}
+
+// ============================================================
+// AI ASSISTANT
+// Answers offline from this app's own data. Optionally forwards
+// questions to a model on YOUR server. Keep API keys on the server.
+// ============================================================
+const AI = {
+  open: false,
+  history: [],
+  endpoint: (() => { try { return localStorage.getItem("gc.ai.endpoint") || ""; } catch(e) { return ""; } })()
+};
+const RED_FLAG_RE = /blood|black stool|weight loss|losing weight|fever|vomit|severe pain|faint|night sweat|wak(e|ing) .*night/i;
+const RESTRICT_RE = /skip(ping)? (my )?meals?|afraid to eat|scared to eat|stop eating|not eating|eat less|lose weight|calorie|starv/i;
+const REINTRO_TXT = "Reintroduction means bringing back one food group at a time after avoiding it, to see which ones you tolerate. Your dietitian usually sets the amounts and timing. In the Test tab, start a test on one group, then record Tolerated or Not tolerated. The app records results only and does not give doses.";
+const REPORT_TXT = "Open the Report tab, choose a period from 15 days, 20 days, 1 month, 3 months or 1 week, then press Print / save as PDF. It includes your check-ins, meals, unusual symptoms and reintroduction results. Take it to your doctor or dietitian.";
+const HELP_TXT = "I can check whether a food or dish is high or low on the chart, explain reintroduction, summarise patterns from your entries, and show how to make a report. I can't diagnose, interpret symptoms, or give doses. Try: \"is paneer high?\" or \"what do my patterns show?\"";
+
+function aiLevelText(level){ return {low:"Low (green)", high:"High (red)", unk:"Check (not on the chart)"}[level]; }
+function lookupOne(s, strict = false){
+  const d = findIn(DISH_LIST, s, false) || (!strict && s.length > 3 ? findIn(DISH_LIST, s, true) : null);
+  if (d) {
+    const i = dishInfo(d);
+    const why = i.level === "low" ? "every ingredient is on the enjoy list"
+      : i.level === "high" ? "high because of " + i.high.map(p => p.n).join(", ")
+      : "needs checking: " + i.unk.map(p => p.n).join(", ");
+    return {name:d.n, level:i.level, why};
+  }
+  const f = findIn(FOOD_LIST, s, !strict);
+  if (f) return {name:f.n, level:f.l, why:f.s + (f.note ? ". " + f.note : "")};
+  return null;
+}
+function foodAnswer(text){
+  const cleaned = text.toLowerCase()
+    .replace(/\b(is|are|the|a|an|high|low|fodmaps?|what|about|check|tell me|can i eat|can i have|in|does|do|have|has|it|contain|contains|for|and|how|much|of|my|me|please)\b/g, " ")
+    .replace(/[?!.]/g, " ").replace(/\s+/g, " ").trim();
+  if (cleaned.length < 2) return null;
+  const whole = lookupOne(cleaned, true);
+  const hits = whole ? [whole] : [];
+  if (!whole) {
+    const parts = cleaned.includes(",") ? cleaned.split(",") : cleaned.split(" ");
+    const seen = new Set();
+    parts.map(p => p.trim()).filter(p => p.length >= 3).forEach(p => {
+      const r = lookupOne(p);
+      if (r && !seen.has(r.name)) { seen.add(r.name); hits.push(r); }
+    });
+  }
+  if (!hits.length) return null;
+  return hits.map(h => `${h.name}: ${aiLevelText(h.level)}. ${h.why}.`).join("\n")
+    + "\n\nLevels follow the chart supplied. Dish levels assume typical home recipes.";
+}
+function insightsText(){
+  const {badCount, rows} = computeInsights();
+  const top = rows.filter(r => r.followed > 0).slice(0, 3);
+  if (!top.length) return "Not enough data yet to show patterns. Log meals and check-ins for a couple of weeks. These are patterns, not causes.";
+  return `Foods most often eaten before bad days (${badCount} bad days logged):\n`
+    + top.map(r => `${r.name}: ${r.followed} of ${r.eaten} times`).join("\n")
+    + "\n\nThese are patterns, not proof of cause. Discuss them with your doctor or dietitian.";
+}
+function localReply(text){
+  const low = text.toLowerCase().trim();
+  if (!low) return "Ask me about a food or dish, how reintroduction works, your patterns, or how to make a report.";
+  if (RED_FLAG_RE.test(low)) return "What you describe can be a warning sign, such as blood in stool, weight loss, fever, vomiting, severe pain or fainting. Please contact a doctor soon, and seek urgent care if you feel very unwell. In India, call 112 for an emergency. I can't assess symptoms, but you can log it under Unusual symptoms and share the Report with your doctor.";
+  if (RESTRICT_RE.test(low)) return "It sounds like worry about food is weighing on you. Please talk to your doctor or a dietitian before cutting out foods or skipping meals, because restricting more than advised can harm your health. I can't give calorie or eating targets. If the worry feels overwhelming, a doctor or counsellor can help.";
+  if (/^(hi|hello|hey|namaste)\b/.test(low)) return "Hi! I can check whether a food or dish is high or low on the chart, explain reintroduction, summarise your patterns, or show how to make a report. What would you like to know?";
+  if (/reintro|challenge/.test(low)) return REINTRO_TXT;
+  if (/\btrigger|\bpattern|\binsight|\bcauses?\b/.test(low)) return insightsText();
+  if (/report|doctor|dietitian|pdf|print/.test(low)) return REPORT_TXT;
+  if (/\bhelp\b|what can you|how (do|does) (i|this|the)|how to use/.test(low)) return HELP_TXT;
+  const f = foodAnswer(text);
+  if (f) return f;
+  return "I'm not sure about that. Try a food or dish name such as 'rice' or 'chole', or ask about reintroduction, your patterns, or your report.";
+}
+function toggleAI(){
+  AI.open = !AI.open;
+  renderAssistant();
+  if (AI.open) setTimeout(() => { const el = document.getElementById("aiIn"); if (el) el.focus(); }, 0);
+}
+function addAIMsg(who, text){
+  AI.history.push({who, text});
+  if (AI.history.length > 60) AI.history.shift();
+}
+async function askAI(text){
+  if (!text || !text.trim()) return;
+  AI.open = true;
+  addAIMsg("you", text.trim());
+  renderAssistant();
+  const low = text.toLowerCase();
+  let reply = localReply(text);
+  const useServer = AI.endpoint && !RED_FLAG_RE.test(low) && !RESTRICT_RE.test(low);
+  if (useServer) {
+    try {
+      const r = await fetch(AI.endpoint, {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({message: text.trim(), app: "Gut Companion", rules: "No medical diagnosis or dosing. Encourage a doctor or dietitian for symptoms."})
+      });
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      const j = await r.json();
+      if (j && j.reply) reply = j.reply;
+    } catch (e) {
+      reply += "\n\n(The model server did not respond, so this is the offline answer.)";
+    }
+  }
+  addAIMsg("bot", reply);
+  renderAssistant();
+}
+function sendAI(){
+  const el = document.getElementById("aiIn");
+  const t = el.value;
+  el.value = "";
+  askAI(t);
+}
+function quickAI(q){ askAI(q); }
+function saveEndpoint(){
+  const v = document.getElementById("aiEp").value.trim();
+  AI.endpoint = v;
+  try { localStorage.setItem("gc.ai.endpoint", v); } catch(e) {}
+  addAIMsg("bot", v ? "Model server saved. Your questions will be sent there with the app's rules. Only the text you type is sent." : "Model server removed. The assistant is now using offline answers.");
+  renderAssistant();
+}
+function renderAssistant(){
+  const el = document.getElementById("assistant");
+  if (!el) return;
+  if (!CURRENT) { el.innerHTML = ""; return; }
+  const starter = '<div class="msg bot">Hi, I\'m the Gut Assistant. Ask whether a food or dish is high or low, how reintroduction works, what your patterns show, or how to make a report for your doctor.</div>';
+  el.innerHTML = `
+    <button class="fab" onclick="toggleAI()" aria-label="${AI.open ? "Close assistant" : "Open assistant"}">${AI.open ? "×" : "AI"}</button>
+    ${AI.open ? `<section class="ai-panel" role="dialog" aria-label="Gut Assistant">
+      <div class="ai-head"><strong>Gut Assistant</strong><button class="small" onclick="toggleAI()">Close</button></div>
+      <div class="ai-log" id="aiLog">${starter}${AI.history.map(m => `<div class="msg ${m.who}">${esc(m.text).replace(/\n/g, "<br>")}</div>`).join("")}</div>
+      <div class="ai-quick">
+        ${["Is dal high?","How does reintroduction work?","What do my patterns show?","How do I make a report for my doctor?"].map(q => `<button class="small" onclick="quickAI(this.dataset.q)" data-q="${esc(q)}">${esc(q)}</button>`).join("")}
+      </div>
+      <form class="ai-form" onsubmit="event.preventDefault();sendAI()">
+        <input id="aiIn" placeholder="Ask a question…" autocomplete="off" maxlength="300">
+        <button class="primary" style="width:auto;margin:0;padding:12px 14px">Send</button>
+      </form>
+      <details class="ai-settings"><summary>Connect a model server (optional)</summary>
+        <input id="aiEp" placeholder="https://your-server.example/chat" value="${esc(AI.endpoint)}">
+        <button class="small" onclick="saveEndpoint()">Save server</button>
+        <p class="muted">Keep your model's API key on your server, never in this page. Only the text you type is sent.</p>
+      </details>
+      <p class="muted ai-note">Not medical advice. For symptoms, speak to a doctor.</p>
+    </section>` : ""}`;
+  const log = document.getElementById("aiLog");
+  if (log) log.scrollTop = log.scrollHeight;
+}
+
+// ============================================================
+// START
+// ============================================================
+(function init(){
+  let saved = null;
+  try { saved = localStorage.getItem(SESSION_KEY); } catch(e) {}
+  if (saved && getUsers()[saved]) { CURRENT = saved; state = loadData(saved); tab = "today"; }
+  render();
+})();
+</script>
+</body>
+</html>
